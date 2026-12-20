@@ -2,7 +2,7 @@ import type { Health } from "../types";
 import { GitHubIcon, Icon } from "./icons";
 import { SECONDARY_BTN } from "./ui";
 
-const REPO_URL = "https://github.com/manastripathi2357-alt/AWS-Winter-League";
+const REPO_URL = "https://github.com/manastripathi2357-alt/cloudsentry";
 
 const STATUS = {
   checking: { text: "Checking API", cls: "border-slate-200 bg-slate-50 text-slate-600", dot: "bg-slate-400" },

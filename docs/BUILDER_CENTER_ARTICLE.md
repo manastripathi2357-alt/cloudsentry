@@ -5,7 +5,7 @@
 
 **Live demo:** https://cloudsentry.amplify.app (no login: click a sample and press **Run Security Audit**)
 **API:** https://uk4cuz2vb0.execute-api.ap-southeast-2.amazonaws.com/health
-**Source code:** https://github.com/manastripathi2357-alt/AWS-Winter-League
+**Source code:** https://github.com/manastripathi2357-alt/cloudsentry
 
 ---
 
@@ -126,7 +126,7 @@ When CloudSentry prices its *own* template under its standard usage assumptions 
 
 - **App:** https://cloudsentry.amplify.app
 - **Health:** https://uk4cuz2vb0.execute-api.ap-southeast-2.amazonaws.com/health
-- **Source code:** https://github.com/manastripathi2357-alt/AWS-Winter-League
+- **Source code:** https://github.com/manastripathi2357-alt/cloudsentry
 - **Re-run the 12 live checks:**
   ```powershell
   python scripts/smoke_test.py https://uk4cuz2vb0.execute-api.ap-southeast-2.amazonaws.com
