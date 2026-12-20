@@ -1,0 +1,16 @@
+{
+ "version": "2.0",
+ "routeKey": "POST /audit",
+ "rawPath": "/audit",
+ "headers": {
+  "content-type": "application/json"
+ },
+ "requestContext": {
+  "http": {
+   "method": "POST",
+   "path": "/audit"
+  }
+ },
+ "body": "{\"template\": \"AWSTemplateFormatVersion: \\\"2010-09-09\\\"\\nTransform: AWS::Serverless-2016-10-31\\nDescription: Sample 01 - Lambda with wildcard IAM and an over-trusting role (intentionally vulnerable).\\n\\nResources:\\n  OrdersFunction:\\n    Type: AWS::Serverless::Function\\n    Properties:\\n      Runtime: python3.13\\n      Handler: app.handler\\n      CodeUri: src/\\n      MemorySize: 1024\\n      Policies:\\n        - Version: \\\"2012-10-17\\\"\\n          Statement:\\n            - Effect: Allow\\n              Action: \\\"*\\\"\\n              Resource: \\\"*\\\"\\n        - Version: 2012-10-17\\n          Statement:\\n            - Effect: Allow\\n              Action:\\n                - s3:*\\n                - dynamodb:PutItem\\n              Resource: \\\"*\\\"\\n      Environment:\\n        Variables:\\n          TABLE: !Ref OrdersTable\\n\\n  DeployerRole:\\n    Type: AWS::IAM::Role\\n    Properties:\\n      AssumeRolePolicyDocument:\\n        Version: \\\"2012-10-17\\\"\\n        Statement:\\n          - Effect: Allow\\n            Principal:\\n              AWS: \\\"*\\\"\\n            Action: sts:AssumeRole\\n      ManagedPolicyArns:\\n        - arn:aws:iam::aws:policy/AmazonS3FullAccess\\n      Policies:\\n        - PolicyName: deployer\\n          PolicyDocument:\\n            Version: \\\"2012-10-17\\\"\\n            Statement:\\n              - Effect: Allow\\n                Action:\\n                  - iam:PassRole\\n                  - iam:AttachRolePolicy\\n                  - lambda:UpdateFunctionCode\\n                Resource: \\\"*\\\"\\n\\n  OrdersTable:\\n    Type: AWS::DynamoDB::Table\\n    Properties:\\n      BillingMode: PAY_PER_REQUEST\\n      AttributeDefinitions:\\n        - AttributeName: pk\\n          AttributeType: S\\n      KeySchema:\\n        - AttributeName: pk\\n          KeyType: HASH\\n      PointInTimeRecoverySpecification:\\n        PointInTimeRecoveryEnabled: true\\n      SSESpecification:\\n        SSEEnabled: true\\n\"}",
+ "isBase64Encoded": false
+}

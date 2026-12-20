@@ -1,0 +1,68 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Sample 02 - VPC with NAT Gateway, oversized Multi-AZ RDS, big EC2 and provisioned DynamoDB (cost drift).
+
+Parameters:
+  DbClass:
+    Type: String
+    Default: db.m5.xlarge
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.0.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs ""]
+
+  NatEip:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+
+  NatGateway:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      AllocationId: !GetAtt NatEip.AllocationId
+      SubnetId: !Ref PublicSubnet
+
+  AppDatabase:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      Engine: postgres
+      DBInstanceClass: !Ref DbClass
+      AllocatedStorage: "100"
+      MultiAZ: true
+      MasterUsername: app
+      ManageMasterUserPassword: true
+      StorageEncrypted: true
+
+  ReportingServer:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: m5.2xlarge
+      ImageId: !FindInMap [AmiMap, !Ref "AWS::Region", Ami]
+      SubnetId: !Ref PublicSubnet
+
+  SessionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 200
+        WriteCapacityUnits: 100
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+Mappings:
+  AmiMap:
+    ap-southeast-2:
+      Ami: ami-0123456789abcdef0

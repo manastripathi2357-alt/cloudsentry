@@ -1,0 +1,107 @@
+{
+  "audit_id": "20261218092303-26535c18",
+  "created_at": "2026-12-18T09:23:03+00:00",
+  "version": "1.0.0",
+  "input": {
+    "format": "cloudformation",
+    "format_label": "SAM / CloudFormation",
+    "resource_count": 7,
+    "resource_types": [
+      "AWS::DynamoDB::Table",
+      "AWS::IAM::Role",
+      "AWS::Logs::LogGroup",
+      "AWS::S3::Bucket",
+      "AWS::S3::BucketPolicy",
+      "AWS::Serverless::Function",
+      "AWS::Serverless::HttpApi"
+    ],
+    "char_count": 6995,
+    "sha256": "c4244f3598a3eb26fa8a154a4eb9588a03d81fab6027d41c56608f1746d7a979"
+  },
+  "risk_score": 100,
+  "grade": "A",
+  "severity_counts": {
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "MEDIUM": 0,
+    "LOW": 0
+  },
+  "total_findings": 0,
+  "rules_evaluated": 12,
+  "findings": [],
+  "cost": {
+    "currency": "USD",
+    "region": "ap-southeast-2",
+    "total_monthly_usd": 1.58,
+    "line_items": [
+      {
+        "resource_name": "AuditTable",
+        "resource_type": "AWS::DynamoDB::Table",
+        "monthly_usd": 1.14,
+        "priced": true,
+        "basis": "On-demand: 1M writes + 1M reads + 1 GB"
+      },
+      {
+        "resource_name": "ReportBucket",
+        "resource_type": "AWS::S3::Bucket",
+        "monthly_usd": 0.25,
+        "priced": true,
+        "basis": "10 GB S3 Standard"
+      },
+      {
+        "resource_name": "AuditFunction",
+        "resource_type": "AWS::Serverless::Function",
+        "monthly_usd": 0.19,
+        "priced": true,
+        "basis": "100k invocations x 200 ms @ 512 MB"
+      }
+    ],
+    "unpriced_count": 0,
+    "assumptions": [
+      "Rates: AWS Price List API, Asia Pacific (Sydney) On-Demand, fetched 2026-12-17.",
+      "730 hours per month; always-on resources run 24x7.",
+      "AWS Free Tier allowances are NOT subtracted (worst case for a new project).",
+      "RDS prices use the PostgreSQL engine; Multi-AZ doubles instance and storage cost.",
+      "NAT Gateway includes 50 GB/month processed; ALB assumes 1 LCU average.",
+      "Lambda assumes 100k invocations x 200 ms per function; DynamoDB on-demand assumes 1M reads + 1M writes.",
+      "S3 assumes 10 GB Standard storage; CloudFront assumes 10 GB to Australian viewers.",
+      "Instance types missing from the rate table are reported as unpriced instead of guessed."
+    ],
+    "assumption_values": {
+      "hours_per_month": 730,
+      "nat_gateway_gb_processed": 50,
+      "alb_average_lcu": 1,
+      "ec2_root_volume_gb_gp3": 8,
+      "rds_default_storage_gb": 20,
+      "lambda_invocations": 100000,
+      "lambda_avg_duration_ms": 200,
+      "lambda_default_memory_mb": 128,
+      "dynamodb_on_demand_writes": 1000000,
+      "dynamodb_on_demand_reads": 1000000,
+      "dynamodb_storage_gb": 1,
+      "s3_storage_gb": 10,
+      "cloudfront_transfer_gb": 10
+    },
+    "source": "AWS Price List API, Asia Pacific (Sydney) On-Demand, fetched 2026-12-17"
+  },
+  "ai": {
+    "source": "fallback",
+    "ai_generated": false,
+    "model_id": null,
+    "fallback_reason": "No findings to explain; Bedrock call skipped",
+    "executive_summary": "Deterministic audit graded this template A (100/100). No rule violations were detected across 12 IAM, data-protection, network and cost rules.",
+    "key_risks": [],
+    "policy_rewrites": [],
+    "guardrail_events": [],
+    "latency_ms": 0
+  },
+  "warnings": [],
+  "timings_ms": {
+    "parse": 26,
+    "rules_and_pricing": 0,
+    "bedrock": 0
+  },
+  "persistence": {
+    "saved": true
+  }
+}

@@ -1,0 +1,22 @@
+version = 0.1
+
+[default.global.parameters]
+stack_name = "cloudsentry"
+
+[default.validate.parameters]
+lint = true
+
+[default.build.parameters]
+cached = true
+parallel = true
+
+[default.deploy.parameters]
+stack_name = "cloudsentry"
+region = "ap-southeast-2"
+resolve_s3 = true
+s3_prefix = "cloudsentry"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = false
+fail_on_empty_changeset = false
+parameter_overrides = "BedrockModelId=\"amazon.nova-lite-v1:0\" BedrockEnabled=\"true\" AllowedOrigin=\"https://cloudsentry.amplify.app\" AllowedOriginPreview=\"https://preview-fswl--cloudsentry.amplify.app\""
+tags = "project=\"cloudsentry\" event=\"aws-winter-league-2026\""

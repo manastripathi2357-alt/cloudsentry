@@ -1,0 +1,40 @@
+# --- dependencies & build output ---
+node_modules/
+frontend/dist/
+.aws-sam/
+.amplify/
+*.tsbuildinfo
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# --- environment & secrets (never commit) ---
+.env
+.env*
+*.pem
+*.key
+*.p12
+*.pfx
+credentials
+credentials.json
+.aws/
+*secret*
+*.secrets
+.secrets/
+
+# --- local tooling, editors, OS, temp ---
+.vscode/
+.idea/
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,10 @@
+{
+  // CloudSentry frontend (Vite + React SPA). Lives at the repo root because the
+  // presets import ../samples/*.yaml and ../template.yaml at build time.
+  "name": "cloudsentry",
+  "deploy": {
+    "install": "npm ci --prefix frontend",
+    "build": "npm run build --prefix frontend",
+    "output_directory": "frontend/dist"
+  }
+}

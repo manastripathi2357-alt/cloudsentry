@@ -1,0 +1,224 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >-
+  CloudSentry - Serverless AWS IAM & Cost Drift Auditor (AWS Winter League 2026).
+  Least-privilege by design: no Action "*" and no Resource "*" in any policy below.
+
+Parameters:
+  BedrockModelId:
+    Type: String
+    Default: amazon.nova-lite-v1:0
+    Description: In-Region on-demand Bedrock text model (verified ACTIVE in ap-southeast-2 on 2026-12-17).
+  BedrockEnabled:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: Set to "false" to run deterministic-only (no Bedrock calls).
+  AllowedOrigin:
+    Type: String
+    Default: "*"
+    Description: CORS origin of the production frontend (Amplify production URL).
+  AllowedOriginPreview:
+    Type: String
+    Default: "*"
+    Description: CORS origin of the preview frontend (Amplify preview URL).
+
+Resources:
+  # ------------------------------------------------------------------ data
+  AuditTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: audit_id
+          AttributeType: S
+        - AttributeName: gsi_pk
+          AttributeType: S
+        - AttributeName: created_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: audit_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: RecentIndex
+          KeySchema:
+            - AttributeName: gsi_pk
+              KeyType: HASH
+            - AttributeName: created_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  ReportBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireReportsAfter7Days
+            Status: Enabled
+            Prefix: reports/
+            ExpirationInDays: 7
+          - Id: AbortIncompleteUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
+  ReportBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ReportBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt ReportBucket.Arn
+              - !Sub "${ReportBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  # ------------------------------------------------------------------ compute
+  AuditFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-audit"
+      RetentionInDays: 7
+
+  AuditFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: cloudsentry-least-privilege
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: WriteOwnLogGroupOnly
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt AuditFunctionLogGroup.Arn
+              - Sid: AuditTableReadWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                Resource:
+                  - !GetAtt AuditTable.Arn
+                  - !Sub "${AuditTable.Arn}/index/RecentIndex"
+              - Sid: ReportObjectsOnly
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                Resource: !Sub "${ReportBucket.Arn}/reports/*"
+              - Sid: InvokeSingleBedrockModel
+                Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${BedrockModelId}"
+
+  AuditFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-audit"
+      CodeUri: backend/
+      Handler: app.handler
+      Runtime: python3.13
+      Architectures: [arm64]
+      MemorySize: 512
+      Timeout: 30
+      Role: !GetAtt AuditFunctionRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref AuditFunctionLogGroup
+        LogFormat: Text
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AuditTable
+          BUCKET_NAME: !Ref ReportBucket
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+          BEDROCK_ENABLED: !Ref BedrockEnabled
+          ALLOWED_ORIGIN: !Sub "${AllowedOrigin},${AllowedOriginPreview}"
+      Events:
+        Audit:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CloudSentryApi
+            Path: /audit
+            Method: POST
+        History:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CloudSentryApi
+            Path: /history
+            Method: GET
+        HistoryItem:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CloudSentryApi
+            Path: /history/{auditId}
+            Method: GET
+        Health:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CloudSentryApi
+            Path: /health
+            Method: GET
+
+  CloudSentryApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        # Literal list: SAM does not translate an intrinsic list (!Split) into the API's CORS config.
+        AllowOrigins:
+          - !Ref AllowedOrigin
+          - !Ref AllowedOriginPreview
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type]
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+Outputs:
+  ApiEndpoint:
+    Description: CloudSentry HTTP API base URL
+    Value: !Sub "https://${CloudSentryApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
+  S3BucketName:
+    Description: Private report bucket (presigned GET only)
+    Value: !Ref ReportBucket
+  DynamoTableName:
+    Description: Audit history table
+    Value: !Ref AuditTable
+  FunctionName:
+    Value: !Ref AuditFunction
